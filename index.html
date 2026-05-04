@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Text Templater</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 1.75rem;
+      letter-spacing: -0.02em;
+      color: #f1f5f9;
+    }
+
+    .card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .row {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      flex: 1;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea {
+      background: #11131d;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 0.55rem 0.75rem;
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #6366f1;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.5;
+    }
+
+    .separator-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-end;
+    }
+
+    .separator-preview {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: 0.25rem;
+    }
+
+    button {
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.4rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      align-self: flex-start;
+    }
+
+    button:hover { background: #4f46e5; }
+    button:active { background: #4338ca; }
+
+    .output-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .output-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+
+    .copy-btn {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      color: #94a3b8;
+      border-radius: 6px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .copy-btn:hover { border-color: #6366f1; color: #e2e8f0; background: #1e2130; }
+
+    #output {
+      background: #11131d;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      color: #a5f3a0;
+      font-family: 'Cascadia Code', 'Fira Mono', monospace;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      padding: 0.75rem 1rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      min-height: 80px;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+
+    #error {
+      color: #f87171;
+      font-size: 0.85rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Text Templater</h1>
+
+  <div class="card">
+
+    <!-- Template input -->
+    <div class="field">
+      <label for="template">Template</label>
+      <textarea id="template" placeholder="e.g. Item {n} is ready."></textarea>
+    </div>
+
+    <!-- Find key -->
+    <div class="field" style="max-width: 220px">
+      <label for="findKey">Find Key (placeholder)</label>
+      <input type="text" id="findKey" value="{n}" placeholder="{n}" />
+    </div>
+
+    <!-- Start / End -->
+    <div class="row">
+      <div class="field">
+        <label for="startNum">Start Number</label>
+        <input type="number" id="startNum" value="1" />
+      </div>
+      <div class="field">
+        <label for="endNum">End Number</label>
+        <input type="number" id="endNum" value="5" />
+      </div>
+    </div>
+
+    <!-- Separator -->
+    <div class="field">
+      <label for="separator">Separator between iterations</label>
+      <input type="text" id="separator" value="\n" placeholder="e.g. \n or , or leave blank" />
+      <span class="separator-preview" id="sepPreview">Interpreted as: newline</span>
+    </div>
+
+    <span id="error"></span>
+
+    <button onclick="generate()">Generate</button>
+
+    <!-- Output -->
+    <div class="output-section">
+      <div class="output-header">
+        <span class="output-label">Output</span>
+        <button class="copy-btn" onclick="copyOutput()">Copy</button>
+      </div>
+      <pre id="output"></pre>
+    </div>
+
+  </div>
+
+  <script>
+    const ESCAPE_MAP = { '\\n': '\n', '\\t': '\t', '\\r': '\r' };
+
+    function parseSeparator(raw) {
+      return raw.replace(/\\n|\\t|\\r/g, m => ESCAPE_MAP[m]);
+    }
+
+    function separatorLabel(raw) {
+      if (raw === '') return 'none (concatenated directly)';
+      return raw
+        .replace(/\\n/g, '↵ newline')
+        .replace(/\\t/g, '→ tab')
+        .replace(/\\r/g, 'CR');
+    }
+
+    document.getElementById('separator').addEventListener('input', function () {
+      document.getElementById('sepPreview').textContent =
+        'Interpreted as: ' + separatorLabel(this.value);
+    });
+
+    function generate() {
+      const errorEl = document.getElementById('error');
+      errorEl.style.display = 'none';
+
+      const template = document.getElementById('template').value;
+      const findKey  = document.getElementById('findKey').value;
+      const start    = parseInt(document.getElementById('startNum').value, 10);
+      const end      = parseInt(document.getElementById('endNum').value, 10);
+      const sep      = parseSeparator(document.getElementById('separator').value);
+
+      if (!findKey) {
+        errorEl.textContent = 'Find Key cannot be empty.';
+        errorEl.style.display = 'block';
+        return;
+      }
+      if (isNaN(start) || isNaN(end)) {
+        errorEl.textContent = 'Start and End must be valid numbers.';
+        errorEl.style.display = 'block';
+        return;
+      }
+      if (Math.abs(end - start) > 100000) {
+        errorEl.textContent = 'Range too large (max 100,000 iterations).';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      const step = start <= end ? 1 : -1;
+      const parts = [];
+
+      for (let i = start; step > 0 ? i <= end : i >= end; i += step) {
+        // Replace ALL occurrences of the find key with the current number
+        parts.push(template.split(findKey).join(String(i)));
+      }
+
+      document.getElementById('output').textContent = parts.join(sep);
+    }
+
+    function copyOutput() {
+      const text = document.getElementById('output').textContent;
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+      });
+    }
+  </script>
+</body>
+</html>
